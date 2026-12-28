@@ -1,0 +1,34 @@
+[Setup]
+AppId=org.byob.digital
+AppVersion=@VERSION@
+AppPublisher=@PUBLISHER@
+VersionInfoVersion=@VERSION@.0
+SetupIconFile=BYOB.ico
+UninstallDisplayIcon={app}\BYOB.exe
+SignedUninstallerDir=unins
+AppName=BYOB: Bring Your Own Brain
+AppVerName=BYOB @VERSION@
+DefaultDirName={localappdata}\Programs\BYOB
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64os or arm64
+MinVersion=10.0.17763
+WizardStyle=modern
+Compression=lzma2
+SolidCompression=yes
+OutputDir=..
+OutputBaseFilename=@NAME@
+SignTool=byob
+SignedUninstaller=yes
+[Tasks]
+Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
+[Files]
+Source: "src\BYOB-x64.exe"; DestDir: "{app}"; DestName: "BYOB.exe"; Check: not IsArm64; Flags: ignoreversion
+Source: "src\BYOB-arm64.exe"; DestDir: "{app}"; DestName: "BYOB.exe"; Check: IsArm64; Flags: ignoreversion
+Source: "src\byob-windows.cmd"; DestDir: "{app}"; Flags: ignoreversion
+Source: "src\byob-files\*"; DestDir: "{app}\byob-files"; Flags: ignoreversion
+[Icons]
+Name: "{userprograms}\BYOB"; Filename: "{app}\BYOB.exe"; WorkingDir: "{app}"
+Name: "{userdesktop}\BYOB"; Filename: "{app}\BYOB.exe"; Tasks: desktopicon
+[Run]
+Filename: "{app}\BYOB.exe"; Description: "Start BYOB"; WorkingDir: "{app}"; Flags: shellexec nowait postinstall skipifsilent

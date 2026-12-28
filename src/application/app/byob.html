@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8f8f0"><title>BYOB: Bring Your Own Brain</title><link rel="stylesheet" href="/byob.css"><link rel="icon" href="/brand.webp"></head>
+<body><header><div class="logo"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="14" fill="#123c32"/><path d="M15 13.5v4.8m14-4.8v4.8M13 26q9 10 18 0" stroke="#d5fa91" stroke-width="3.8" stroke-linecap="round" fill="none"/></svg>BYOB</div><nav id="nav" class="row wrap" hidden>
+<button id="library"><svg viewBox="0 0 20 20" width="17" height="17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M2 3v14m4-14v14m4-14v14m3-13 5 12"/></svg> Library <span id="count" hidden></span></button>
+<button id="settings" class="ghost">Settings</button><button id="share" class="ghost">Share BYOB</button><button id="quit" class="ghost">Quit</button></nav></header>
+<section id="updatesSpot" hidden class="bar row between"><b>BYOB updates are ready</b><div class="row"><button id="review">Review</button><button id="later" class="x" aria-label="Dismiss">×</button></div></section>
+<p id="notice" role="status" class="notice" hidden></p>
+<section id="outcome" class="row bar between" role="status" hidden><span id="health"></span><button id="detailsButton" class="tiny">View checks</button></section>
+<main id="main"><p class="small">Checking this computer…</p></main>
+<div id="jobs"></div>
+<footer class="row between wrap"><span>BYOB: Bring Your Own Brain</span><button id="diagnostics" class="ghost tiny" hidden>Device report</button><span id="info"></span></footer>
+<dialog id="dialog" aria-labelledby="title"><div class="top row between"><h2 id="title"></h2><button class="x" id="close" aria-label="Close">×</button></div><p id="msg" class="notice" hidden role="status"></p><div id="inside"></div></dialog>
+<script src="/byob.js"></script><script src="/voice.js"></script></body></html>

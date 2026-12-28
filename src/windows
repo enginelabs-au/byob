@@ -1,0 +1,68 @@
+@echo off
+setlocal DisableDelayedExpansion
+set "NoDefaultCurrentDirectoryInExePath=1"
+set "PSModulePath=%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules"
+title BYOB: Bring Your Own Brain
+echo Preparing your private workspace. Keep this window open while using BYOB.
+set "PATH=%SystemRoot%\System32;%SystemRoot%\System32\WindowsPowerShell\v1.0;%SystemRoot%"
+cd /d "%~dp0"
+set "D=%LOCALAPPDATA%\byob-digital"
+if not exist "%D%" mkdir "%D%" || goto failed
+if defined BYOB_NO_BROWSER >"%D%\phase.txt" echo initialise
+set "URL=https://github.com/astral-sh/python-build-standalone/releases/download/20261021/cpython-3.14.9+20261021-x86_64-pc-windows-msvc-install_only.tar.gz"
+set "HASH=60739023ce2d9dee1dfde665c73bc61735cd8ecc5e0277345f1dc0ba6c0fc9ba"
+set "EXE_HASH=ee82dfc67da9339850a0e89b618f1b04437837ed3e39ca36c7e7d33a3a7900b7"
+if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" goto arm
+if /I "%PROCESSOR_ARCHITEW6432%"=="ARM64" goto arm
+if /I "%PROCESSOR_ARCHITECTURE%"=="AMD64" goto setup
+if /I "%PROCESSOR_ARCHITEW6432%"=="AMD64" goto setup
+echo BYOB requires a 64-bit computer.
+goto failed
+:arm
+set "URL=https://github.com/astral-sh/python-build-standalone/releases/download/20261021/cpython-3.14.9+20261021-aarch64-pc-windows-msvc-install_only.tar.gz"
+set "HASH=b7af5a4655fcf919f00ef9426f9737637de73062bf9953cc0c13e50e516f282a"
+set "EXE_HASH=b54d752a2373330c8f0f24c2729f4bb87f461144cc05c9b074523602a7ed9d61"
+:setup
+if defined BYOB_NO_BROWSER >"%D%\phase.txt" echo verify-application
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes('byob-files\byob.pyz'))).Replace('-','') -ne '@@SHA@@'){exit 1}" || goto failed
+if exist "%D%\python\python.exe" goto open
+if not exist "%D%" mkdir "%D%" || goto failed
+set "P=%D%\%HASH%.partial"
+echo Downloading the starter software from Python Build Standalone.
+echo %URL%
+set "STAGE=%D%\unpack-%RANDOM%-%RANDOM%"
+mkdir "%STAGE%" || goto failed
+if not exist "%P%" goto fresh
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($env:P))).Replace('-','') -eq $env:HASH){exit 0}; exit 1" && goto extract
+copy /b "%P%" "%STAGE%\earlier.partial" >nul || goto failed
+"%SystemRoot%\System32\curl.exe" -q --proto "=https" --proto-redir "=https" -fL --connect-timeout 20 --speed-limit 1 --speed-time 60 --retry 3 -C - -o "%P%" "%URL%" && goto verify
+if exist "%P%" move "%P%" "%STAGE%\resume.partial" >nul || goto failed
+echo The earlier transfer is safe in "%STAGE%". Restarting the small runtime download.
+:fresh
+if defined BYOB_NO_BROWSER >"%D%\phase.txt" echo download
+"%SystemRoot%\System32\curl.exe" -q --proto "=https" --proto-redir "=https" -fL --connect-timeout 20 --speed-limit 1 --speed-time 60 --retry 3 -o "%P%" "%URL%" || goto failed
+:verify
+if defined BYOB_NO_BROWSER >"%D%\phase.txt" echo verify-runtime
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($env:P))).Replace('-','') -ne $env:HASH){exit 1}" && goto extract
+move "%P%" "%STAGE%\unverified.partial" >nul
+echo The download did not pass verification. A copy is in "%STAGE%".
+goto failed
+:extract
+if defined BYOB_NO_BROWSER >"%D%\phase.txt" echo extract
+"%SystemRoot%\System32\tar.exe" -xzf "%P%" -C "%STAGE%" || goto failed
+if not exist "%STAGE%\python\python.exe" goto failed
+move "%STAGE%\python" "%D%\python" >nul || goto failed
+rmdir "%STAGE%" 2>nul
+del "%P%"
+:open
+set "BYOB_WINDOW_DIR=%~dp0byob-files"
+if defined BYOB_NO_BROWSER >"%D%\phase.txt" echo verify-interpreter
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes([IO.Path]::Combine($env:D,'python\python.exe')))).Replace('-','') -ne $env:EXE_HASH){exit 1}" || goto failed
+if defined BYOB_NO_BROWSER >"%D%\phase.txt" echo launch
+"%D%\python\python.exe" -I -B "byob-files\byob.pyz" "%D%"
+if errorlevel 1 goto failed
+exit /b 0
+:failed
+echo BYOB could not open. Extract the entire ZIP and check your connection and free space.
+pause
+exit /b 1

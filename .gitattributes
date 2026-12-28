@@ -1,0 +1,12 @@
+# Byte-for-byte inputs to the application archive and its launchers.
+src/** -text
+src/windows linguist-language=Batchfile
+src/mac linguist-language=Shell
+src/linux linguist-language=Shell
+packaging/** -text
+verification/** -text
+scripts/*.sh text eol=lf
+*.dll binary
+*.icns binary
+*.ico binary
+*.webp binary
