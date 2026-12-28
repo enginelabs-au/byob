@@ -45,3 +45,7 @@ The release uses [NSIS](packaging/test.nsi). The Inno Setup template is an alter
 ## Distribution
 
 Local builds do not include publisher signatures. Use your own signing identities, package identifiers, publisher information and distribution URL for independent releases. Keep credentials outside the source tree. Preserve [licence](LICENSE) and [attribution](NOTICE) notices.
+
+## Desktop release checks
+
+Under [Actions](https://github.com/enginelabs-au/byob/actions), the manual desktop workflow covers Windows, macOS and Ubuntu. The Fedora workflow tests the RPM in a container. Each uses fresh hosted environments, downloads the published installer and starter model, checks the desktop welcome screen, then asks the local service a question. These checks exercise the published version independently of any unshipped source changes.
