@@ -17,11 +17,18 @@ class Application(TestCase):
                     archive.writestr(zipfile.ZipInfo(name), file.read_bytes(), zipfile.ZIP_DEFLATED, 9)
         digest = hashlib.sha256(buffer.getvalue()).hexdigest()
         version = Path('VERSION').read_text().strip()
-        published = Path('verification/SHA256SUMS.txt').read_text()
-        inventory_file = (Path('docs/contents.md') if f'byob-source-{version}.zip' in published
-                          else Path(f'docs/preview-{version}.md'))
-        inventory = inventory_file.read_text(encoding='utf-8').splitlines()
-        packages = [line for line in inventory if 'byob.pyz` |' in line]
-        self.assertEqual(len(packages), 4)
-        for package in packages:
-            self.assertIn(digest, package)
+        inventory = Path('docs/contents.md').read_text(encoding='utf-8').splitlines()
+        packages = {}
+        for line in inventory:
+            if line.startswith('## '):
+                name, release = line[3:].rsplit(' ', 1)
+            elif 'byob.pyz` |' in line:
+                packages[name] = (release, line)
+        self.assertEqual(set(packages), {'macOS', 'Windows', 'Debian and Ubuntu', 'Fedora'})
+        for name, (release, line) in packages.items():
+            if name == 'Windows' and release == '1.3.0':
+                # Windows still ships the previous signed release.
+                self.assertIn('3f81476f228dad0ded6a84cafd4b1a280d28ffdebc31dfcb86b39b536b404d1f', line)
+            else:
+                self.assertEqual(release, version)
+                self.assertIn(digest, line)

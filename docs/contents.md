@@ -1,25 +1,25 @@
 # Inside the installers
 
-These files were extracted from the [signed release](https://github.com/enginelabs-au/byob/releases/tag/v1.3.0). Each digest covers one extracted file. The [release checksums](../verification/SHA256SUMS.txt) cover the downloads themselves.
+The Mac and Linux installers contain [BYOB 1.3.1](https://github.com/enginelabs-au/byob/releases/tag/v1.3.1). The current Windows installer contains [BYOB 1.3.0](https://github.com/enginelabs-au/byob/releases/tag/v1.3.0).
 
-Each package contains the same Python archive, `byob.pyz`. Its [source](../src/application) includes the interface, model catalogue, transfer logic and local chat service. Files downloaded after setup starts are listed [separately](setup.md).
+Each digest below covers an extracted file. The [download checksums](../verification/SHA256SUMS.txt) cover the installers. See the [application source](../src/application), [Windows 1.3.0 source](https://github.com/enginelabs-au/byob/tree/v1.3.0/src/application) and [first-run downloads](setup.md).
 
-## macOS
+## macOS 1.3.1
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `/Applications/BYOB.app/Contents/Info.plist` | 742 | `b12936be2f64ec92da8ddaccc4cc78e525365c7fab8ee1331c676498d2042f18` |
-| `/Applications/BYOB.app/Contents/MacOS/BYOB` | 213136 | `0854e4b4216c6f88d5eba991a7f2c2eef6065e4701525fcdcd19ce447be03791` |
+| `/Applications/BYOB.app/Contents/Info.plist` | 742 | `000f7c3d0b8b30ff73b146d40d34e7dd5f8e6831bb163d6b20702218d10dd2f4` |
+| `/Applications/BYOB.app/Contents/MacOS/BYOB` | 233680 | `c850445f6e86d33c8bdb1b3d2fa47e636d97a0ed693aa415d6ee5f33e1c1f526` |
 | `/Applications/BYOB.app/Contents/Resources/BYOB.icns` | 146601 | `77d7b66128c11b65b54e92ff33a6f1b667e624b8f2434d52e2466bf4495745ff` |
 | `/Applications/BYOB.app/Contents/Resources/byob-files/LICENSE.txt` | 35149 | `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986` |
 | `/Applications/BYOB.app/Contents/Resources/byob-files/byob-address.txt` | 32 | `f041b19a696cfbed79b4ff4358ec7c43515ac7cdd814bea85664a435d2d209b6` |
-| `/Applications/BYOB.app/Contents/Resources/byob-files/byob.pyz` | 306025 | `3f81476f228dad0ded6a84cafd4b1a280d28ffdebc31dfcb86b39b536b404d1f` |
-| `/Applications/BYOB.app/Contents/Resources/byob-mac.sh` | 3420 | `53f544e3802475387d69a40341209195c30d13e3eb589bff09c5292683554d69` |
-| `/Applications/BYOB.app/Contents/_CodeSignature/CodeResources` | 3422 | `9f7c493f888613d7a503b75673d540a18a0df9d95b5a40bc8f1b3371447cead5` |
+| `/Applications/BYOB.app/Contents/Resources/byob-files/byob.pyz` | 310625 | `b444720df4dcedeb2f8a7cf25bec051cd2772b736f392ed5edda0e40ef335b61` |
+| `/Applications/BYOB.app/Contents/Resources/byob-mac.sh` | 3430 | `68756f718f384e6cdd1bdd3ae77d91547dd3cab34e9c370756c28d5e09d73c15` |
+| `/Applications/BYOB.app/Contents/_CodeSignature/CodeResources` | 3422 | `8731ca3f66ed74b93d155363d3734a3246710597d57185ba6c88a5cff946c23b` |
 
-## Windows
+## Windows 1.3.0
 
-The installer selects one launcher for the computer. Both architectures are listed here. NSIS uses the plugin files during setup. The [installation script](../packaging/test.nsi) also lists shortcuts, registry entries and removal steps.
+The installer selects one launcher for the computer. Both architectures are listed here. NSIS uses the plugin files during setup. The [installation script](https://github.com/enginelabs-au/byob/blob/v1.3.0/packaging/test.nsi) also lists shortcuts, registry entries and removal steps.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -38,24 +38,24 @@ The installer selects one launcher for the computer. Both architectures are list
 | `byob-files/loader-x64.dll` | 195440 | `dd047a017443d2464760e48a135908e95a87d4b2a08e12e2b60ce54d94596044` |
 | `byob-windows.cmd` | 4653 | `b5b3ea48017bb8d3afd9dd21cb53cd7b5d2e8c9e3f60a608e46e9514a79059c0` |
 
-## Debian and Ubuntu
+## Debian and Ubuntu 1.3.1
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
 | `/usr/lib/byob-digital/byob-files/LICENSE.txt` | 35149 | `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986` |
 | `/usr/lib/byob-digital/byob-files/byob-address.txt` | 32 | `f041b19a696cfbed79b4ff4358ec7c43515ac7cdd814bea85664a435d2d209b6` |
-| `/usr/lib/byob-digital/byob-files/byob.pyz` | 306025 | `3f81476f228dad0ded6a84cafd4b1a280d28ffdebc31dfcb86b39b536b404d1f` |
-| `/usr/lib/byob-digital/byob-linux.sh` | 3510 | `7aba9edcf2d33355cd3fa297c2b90541482931bd8eff3c6b39fa6e90e5ab7cbb` |
-| `/usr/share/applications/org.byob.digital.desktop` | 202 | `2a5f90b4475c99b29874ef99be18438baa8bb7a162aa5a3d8ea1d4c56ed7e37c` |
+| `/usr/lib/byob-digital/byob-files/byob.pyz` | 310625 | `b444720df4dcedeb2f8a7cf25bec051cd2772b736f392ed5edda0e40ef335b61` |
+| `/usr/lib/byob-digital/byob-linux.sh` | 3775 | `ecead4ddb27ab45964928b7059d0c996c3d24975bef6971105f9c26898ac21be` |
+| `/usr/share/applications/org.byob.digital.desktop` | 203 | `8d316eadbd3b35e87152aefb06b090c618235b870f3d96c14ebf3d9c12cb5c70` |
 | `/usr/share/icons/hicolor/scalable/apps/org.byob.digital.svg` | 261 | `3a354d81b4de4bfc2d894093e5699c0b6ee9bc3a49b5b48c44d8a583b388cbf4` |
 
-## Fedora
+## Fedora 1.3.1
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
 | `/usr/lib/byob-digital/byob-files/LICENSE.txt` | 35149 | `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986` |
 | `/usr/lib/byob-digital/byob-files/byob-address.txt` | 32 | `f041b19a696cfbed79b4ff4358ec7c43515ac7cdd814bea85664a435d2d209b6` |
-| `/usr/lib/byob-digital/byob-files/byob.pyz` | 306025 | `3f81476f228dad0ded6a84cafd4b1a280d28ffdebc31dfcb86b39b536b404d1f` |
-| `/usr/lib/byob-digital/byob-linux.sh` | 3510 | `7aba9edcf2d33355cd3fa297c2b90541482931bd8eff3c6b39fa6e90e5ab7cbb` |
-| `/usr/share/applications/org.byob.digital.desktop` | 202 | `2a5f90b4475c99b29874ef99be18438baa8bb7a162aa5a3d8ea1d4c56ed7e37c` |
+| `/usr/lib/byob-digital/byob-files/byob.pyz` | 310625 | `b444720df4dcedeb2f8a7cf25bec051cd2772b736f392ed5edda0e40ef335b61` |
+| `/usr/lib/byob-digital/byob-linux.sh` | 3775 | `ecead4ddb27ab45964928b7059d0c996c3d24975bef6971105f9c26898ac21be` |
+| `/usr/share/applications/org.byob.digital.desktop` | 203 | `8d316eadbd3b35e87152aefb06b090c618235b870f3d96c14ebf3d9c12cb5c70` |
 | `/usr/share/icons/hicolor/scalable/apps/org.byob.digital.svg` | 261 | `3a354d81b4de4bfc2d894093e5699c0b6ee9bc3a49b5b48c44d8a583b388cbf4` |
