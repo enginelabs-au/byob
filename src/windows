@@ -3,7 +3,6 @@ setlocal DisableDelayedExpansion
 set "NoDefaultCurrentDirectoryInExePath=1"
 set "PSModulePath=%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules"
 title BYOB: Bring Your Own Brain
-echo Preparing your private workspace. Keep this window open while using BYOB.
 set "PATH=%SystemRoot%\System32;%SystemRoot%\System32\WindowsPowerShell\v1.0;%SystemRoot%"
 cd /d "%~dp0"
 set "D=%LOCALAPPDATA%\byob-digital"
@@ -64,5 +63,4 @@ if errorlevel 1 goto failed
 exit /b 0
 :failed
 echo BYOB could not open. Extract the entire ZIP and check your connection and free space.
-pause
 exit /b 1

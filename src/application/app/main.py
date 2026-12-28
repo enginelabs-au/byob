@@ -24,6 +24,7 @@ class Web(Handler):
             elif url=='/preferences' and not b.done:
                 with b.lock:return self.send(b.preferences(x))
             elif url=='/open-folder':
+                require(b.phase=='chat','Finish BYOB setup first.')
                 p=str(ROOT)
                 if WIN:os.startfile(p)
                 elif MAC:subprocess.Popen(['/usr/bin/open',p])
@@ -85,9 +86,9 @@ def serve():
         print(TITLE+' is running locally.',flush=True)
         b.begin()
         try:
-            if os.getenv('BYOB_NO_BROWSER') or MAC:
-                if MAC and not os.getenv('BYOB_NO_BROWSER'):
-                    require(os.getenv('BYOB_APP_WINDOW')=='1','Open BYOB from Applications.')
+            if os.getenv('BYOB_NO_BROWSER') or MAC or (OS=='linux' and os.getenv('BYOB_GTK_HOST')=='1'):
+                if not os.getenv('BYOB_NO_BROWSER'):
+                    require(not MAC or os.getenv('BYOB_APP_WINDOW')=='1','Open BYOB from Applications.')
                     print('BYOB-UI '+url,flush=True)
                 server.serve_forever(.25)
             else:

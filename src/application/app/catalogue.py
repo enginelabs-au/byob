@@ -45,10 +45,12 @@ def cpu():
     return module('llama.cpp','Run your models on this device',GH+LLAMA,'b'+BOOT['llamacpp-cpu']['version'],fs,85_000_000)
 def currentpython():
     return module('Python','Private application runtime',GH+'astral-sh/python-build-standalone',BOOT['python']['version'],locked('python'),35_000_000)
+HERMES_COMMIT='4f19896848cf7d09d934ec99c12f1c2e6c7de6ec'
+HERMES_ARCHIVES={HERMES_COMMIT:'a9048560355b4ab52b4929cda78390a6798ad1b75307d037516359d313ddd40e'}
 def optionals():
     return {
-     'hermes':module('Hermes Agent','Tools, projects and multi-step tasks',GH+HERMES,'1.0.8',
-        [fmeta('https://codeload.github.com/NousResearch/hermes-agent/tar.gz/refs/tags/v1.0.8'),*locked('uv')],520_000_000),
+     'hermes':module('Hermes Agent','Tools, projects and multi-step tasks',GH+HERMES,'1.1.1',
+        [fmeta('https://codeload.github.com/NousResearch/hermes-agent/tar.gz/'+HERMES_COMMIT,HERMES_ARCHIVES[HERMES_COMMIT]),*locked('uv')],520_000_000),
      'qmd':module('QMD','Index and search a selected folder of Markdown notes',GH+'tobi/qmd','2.9.0',[fmeta('https://registry.npmjs.org/@tobilu/qmd/-/qmd-2.9.0.tgz'),fmeta('https://nodejs.org/dist/index.json')],320_000_000),
      'voice':module('whisper.cpp','Turn microphone audio into editable text',GH+WHISP,'v1.9.6',
          [fmeta('https://pypi.org/project/pywhispercpp/') if MAC else fmeta(GH+WHISP+'/releases')],110_000_000),
@@ -209,7 +211,6 @@ def qmd_spec(pkg=None,installed=None,older=False):
 def hermes_choices(rels,before=None):
     choices=[r for r in rels if semver(r['tag_name']) and not r.get('prerelease') and not r.get('draft') and (not before or numbers(r['tag_name'])<numbers(before))]
     return sorted(choices,key=lambda a:numbers(a['tag_name']),reverse=True)
-HERMES_ARCHIVES={'4f19896848cf7d09d934ec99c12f1c2e6c7de6ec':'a9048560355b4ab52b4929cda78390a6798ad1b75307d037516359d313ddd40e'}
 def get_hermes(r):
     t=r['tag_name']
     require(semver(t),'Expected a stable Hermes release.')
@@ -228,11 +229,8 @@ def resolve(k,installed,compat=False):
                 return optionals()['voice']|dict(variant='cli',version=BOOT['whispercpp-cpu']['version'],files=locked('whispercpp-cpu'),date='',compatibility=True)
         return bindings()
     if k=='hermes':
-        eligible=hermes_choices(items(HERMES))
-        if not eligible:raise Unsupported('No stable Hermes release was found. Check again later.')
-        candidate=next((r for r in eligible if r['tag_name'].lstrip('v')=='1.1.1'),None)
-        require(candidate,'The verified Hermes release is unavailable.')
-        return get_hermes(candidate)
+        # The verified revision is part of the release, even after it leaves the feed.
+        return optionals()['hermes']|dict(repo=GH+HERMES+'/tree/'+HERMES_COMMIT)
     if k=='qmd':return qmd_spec()
     if k=='cuda':return cuda_for(installed['engine']['spec']['version'])
     return deepcopy(CATALOG[k])

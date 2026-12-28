@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run as root in a disposable Fedora container on a standard hosted runner.
 set -eu
-version=$(cat VERSION)
+version=$(awk '$2 ~ /^byob-linux-.*\.rpm$/ {print $2}' verification/SHA256SUMS.txt | sed 's/^byob-linux-//;s/\.rpm$//')
 file="byob-linux-$version.rpm"
 curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 \
   "https://github.com/enginelabs-au/byob/releases/download/v$version/$file" -o "/tmp/$file"

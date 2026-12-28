@@ -11,9 +11,27 @@ def staged(path):
 if action=='hermes':
     src,packages=map(staged,cfg['hermes'])
     endpoint=json.loads((root/'bridge.json').read_text('utf8'))
+    for key in list(os.environ):
+        if key.startswith('HERMES_'):del os.environ[key]
     os.environ.update(HERMES_HOME=str(root/'hermes'),OPENAI_BASE_URL=endpoint['endpoint'],OPENAI_API_KEY=endpoint['token'],HF_HUB_OFFLINE='1',NO_PROXY='127.0.0.1,localhost',DO_NOT_TRACK='1')
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from handoff import first_run, refresh_config, renew_gateway
+    from platforms import lockfile
+    sys.path.pop(0)
+    # Hermes starts its own Python gateway. Give it only the staged import paths.
+    os.environ.update(PYTHONPATH=os.pathsep.join((src,packages)),PYTHONNOUSERSITE='1')
     os.chdir(root);sys.path.append(packages);sys.path.insert(0,src)
-    sys.argv=['hermes','chat','--toolsets','todo,clarify',*sys.argv[3:]]
+    if sys.argv[3:] != ['--help']:
+        profile=json.loads((root/'digital.json').read_text('utf8'))['profile']
+        if not profile.get('onboard'):raise SystemExit('Finish BYOB setup first.')
+        guard=lockfile(root/'hermes.lock')
+        if not guard:raise SystemExit('Hermes is already open.')
+        home=root/'hermes'
+        refresh_config(home,endpoint)
+        from hermes_cli import setup
+        if not first_run(home,setup):raise SystemExit(0)
+        renew_gateway(home,src,endpoint['session'])
+    sys.argv=['hermes','chat','--cli','--toolsets','todo,clarify',*sys.argv[3:]]
     runpy.run_module('hermes_cli.main',run_name='__main__')
 elif action in ('voice','voice-test'):
     sys.path.append(staged(cfg['voice'][1]))

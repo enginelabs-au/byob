@@ -21,7 +21,11 @@ def write(name,data):
     if os.name!='nt':tmp.chmod(0o700)
     tmp.replace(root/name)
 def launch():
-    sys.exit(subprocess.call([sys.executable,'-I','-B',str(root/'start.py')],cwd=root))
+    args=[sys.executable,'-I','-B',str(root/'start.py')]
+    if os.name!='nt':
+        os.chdir(root)
+        os.execv(sys.executable,args)
+    sys.exit(subprocess.call(args,cwd=root))
 def lock():
     path=root/'session.lock'
     if path.is_symlink():raise ValueError('Unexpected session link.')
@@ -90,7 +94,9 @@ d=Path(__file__).resolve().parent
 if (d/'runtime.json').is_file() and '--inside' not in sys.argv:
     exe=Path(json.loads((d/'runtime.json').read_text(encoding='utf8'))['exe'])
     if exe.is_file() and exe.resolve().is_relative_to(d) and exe.resolve()!=Path(sys.executable).resolve():
-        sys.exit(subprocess.call([str(exe),'-I','-B',__file__,'--inside',*sys.argv[1:]]))
+        args=[str(exe),'-I','-B',__file__,'--inside',*sys.argv[1:]]
+        if os.name!='nt':os.execv(str(exe),args)
+        sys.exit(subprocess.call(args))
 build=(d/'current').read_text().strip()
 if len(build)!=16 or any(c not in 'abcdef0123456789' for c in build):raise ValueError('Invalid release')
 p=d/'releases'/build/'app'
@@ -100,14 +106,11 @@ runpy.run_path(str(p/'main.py'),run_name='__main__')
 """)
     if origin:write('address',origin)
     if os.name=='nt':
-        write('byob.cmd','@echo off\nsetlocal DisableDelayedExpansion\ncd /d "%~dp0"\n"python\\python.exe" -I -B "start.py"\nif errorlevel 1 pause\n')
+        write('byob.cmd','@echo off\nstart "" "%LOCALAPPDATA%\\Programs\\BYOB\\BYOB.exe"\n')
+    elif sys.platform=='darwin':
+        write('byob.command','#!/bin/sh\nexec /usr/bin/open /Applications/BYOB.app\n')
     else:
-        write('byob.command' if sys.platform=='darwin' else 'byob.sh','''#!/bin/sh
-set -eu
-cd "$(dirname "$0")"
-if [ -r /etc/ssl/cert.pem ]; then export SSL_CERT_FILE=/etc/ssl/cert.pem; fi
-exec ./python/bin/python3 -I -B ./start.py
-''')
+        write('byob.sh','#!/bin/sh\nexec /usr/lib/byob-digital/byob-linux.sh\n')
     write('current',dest.name)
 
 handle=lock()

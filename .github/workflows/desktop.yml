@@ -13,6 +13,10 @@ on:
           - macos-15-intel
           - ubuntu-24.04
         default: default
+      source:
+        description: Build the Windows desktop from this branch on Windows runners
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,7 +44,19 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb xauth
+      - name: Build and exercise the Windows desktop from source
+        if: runner.os == 'Windows' && inputs.source
+        shell: bash
+        run: |
+          set -eu
+          python stage.py
+          cd packaging
+          windres launcher.rc -O coff -o ../stage/icon.o
+          gcc -municode -mwindows -Os launcher.c ../stage/icon.o -lgdi32 -o ../stage/windows/BYOB.exe
+          cd ..
+          python -u tests/windows_source.py
       - name: Check the public installer and run a first chat
+        if: runner.os != 'Windows' || !inputs.source
         shell: bash
         run: |
           if [[ "$RUNNER_OS" == "Linux" ]]; then

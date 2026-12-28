@@ -4,13 +4,11 @@ umask 077
 PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin
 export PATH
 cd "$(dirname "$0")"
-echo "BYOB: Bring Your Own Brain"
-echo "Preparing your private workspace. Keep this window open while using BYOB."
 if [ "$(uname -s)" != "Darwin" ]; then echo "Download the version for this computer."; exit 1; fi
 base="$HOME/Library/Application Support/byob-digital"
 case "$(uname -m)" in
- arm64|aarch64) url='https://github.com/astral-sh/python-build-standalone/releases/download/20261021/cpython-3.14.9+20261021-aarch64-apple-darwin-install_only.tar.gz'; hash='226d696642a8a53d03b4d5b255b1c319b1575a6d44bd723a953c9f507755e36a'; exe_hash='32cf05f7a990fe21a7e7a09e82bd6fe647ba56ad7fac870229a709824a51c0dd';;
- x86_64|amd64) url='https://github.com/astral-sh/python-build-standalone/releases/download/20261021/cpython-3.14.9+20261021-x86_64-apple-darwin-install_only.tar.gz'; hash='600cf336dd007e7c72318214fd0708a56c555b516964175df4a748e4ff0487a2'; exe_hash='9d6306bdd0d7c79dae552d8c31f291e9221c62f7d96c8fc8de61e7a376c11f23';;
+ arm64|aarch64) url='https://github.com/astral-sh/python-build-standalone/releases/download/20261021/cpython-3.14.9+20261021-aarch64-apple-darwin-install_only.tar.gz'; hash='226d696642a8a53d03b4d5b255b1c319b1575a6d44bd723a953c9f507755e36a'; exe_hash='32cf05f7a990fe21a7e7a09e82bd6fe647ba56ad7fac870229a709824a51c0dd'; bytes=26834117;;
+ x86_64|amd64) url='https://github.com/astral-sh/python-build-standalone/releases/download/20261021/cpython-3.14.9+20261021-x86_64-apple-darwin-install_only.tar.gz'; hash='600cf336dd007e7c72318214fd0708a56c555b516964175df4a748e4ff0487a2'; exe_hash='9d6306bdd0d7c79dae552d8c31f291e9221c62f7d96c8fc8de61e7a376c11f23'; bytes=26931969;;
  *) echo 'This computer needs an ARM64 or x64 processor.';exit 1;;
 esac
 check() {
@@ -25,6 +23,7 @@ if [ ! -x "$base/python/bin/python3" ]; then
  echo "Getting the starter software from Python Build Standalone"
  echo "$url"
  part="$base/$hash.partial"
+ if [ "${BYOB_APP_WINDOW:-}" = 1 ]; then printf 'BYOB-TRANSFER %s %s\n' "$hash" "$bytes"; fi
  tmp=$(mktemp -d "$base/unpack.XXXXXXXX")
  if [ -L "$part" ]; then echo 'Unexpected download path. Select a private installation folder.'; exit 1; fi
  if [ ! -f "$part" ] || ! check "$hash" "$part"; then

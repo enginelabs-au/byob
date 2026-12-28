@@ -40,7 +40,7 @@ cp packaging/BYOB.ico packaging/test.nsi stage/windows/
 docker run --rm --network none -v "$PWD/stage/windows:/out" byob-nsis makensis -DVERSION="$(cat VERSION)" test.nsi
 ```
 
-The release uses [NSIS](packaging/test.nsi). The Inno Setup template is an alternative. The Windows launcher resource in the original 1.3.0 release still reports 1.2.0. The installer and application report 1.3.0. The Microsoft loaders come from Microsoft.Web.WebView2 1.0.4443.33, NuGet SHA-256 `a570cb0767db31c525040c4f889aa32cedbd71ff92d5fc2e0e98b85f9530d44b`. See the [WebView2 licence](packaging/WebView2-LICENSE.txt) and [notices](packaging/WebView2-NOTICE.txt).
+The release uses [NSIS](packaging/test.nsi). The Inno Setup template is an alternative. The Microsoft loaders come from Microsoft.Web.WebView2 1.0.4443.33, NuGet SHA-256 `a570cb0767db31c525040c4f889aa32cedbd71ff92d5fc2e0e98b85f9530d44b`. See the [WebView2 licence](packaging/WebView2-LICENSE.txt) and [notices](packaging/WebView2-NOTICE.txt).
 
 ## Distribution
 
@@ -48,4 +48,4 @@ Local builds do not include publisher signatures. Use your own signing identitie
 
 ## Desktop release checks
 
-Under [Actions](https://github.com/enginelabs-au/byob/actions), the manual desktop workflow covers Windows, macOS and Ubuntu. The Fedora workflow tests the RPM in a container. Each uses fresh hosted environments, downloads the published installer and starter model, checks the desktop welcome screen, then asks the local service a question. These checks exercise the published version independently of any unshipped source changes.
+Under [Actions](https://github.com/enginelabs-au/byob/actions), the manual desktop workflow covers Windows, macOS and Ubuntu. The Fedora workflow tests the RPM in a container. Each uses fresh hosted environments, downloads the published installer and starter model, checks the desktop welcome screen, then asks the local service a question. Release checks use the versions in the published checksums. Choose the Windows runner and enable the source option to compile and run the desktop from a development branch without publishing an installer.

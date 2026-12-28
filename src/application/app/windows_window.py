@@ -85,6 +85,13 @@ def run(url,stopping):
         resize();invoke(control,4,[I],1)
         invoke(web,5,[S],url)
         user.ShowWindow(hwnd,5)
+        event=os.environ.pop('BYOB_READY_EVENT','')
+        if event.startswith('Local\\BYOBReady'):
+            kernel=c.windll.kernel32
+            handle=bind(kernel,'OpenEventW',P,U,I,S)(2,False,event)
+            if handle:
+                bind(kernel,'SetEvent',I,P)(handle)
+                bind(kernel,'CloseHandle',I,P)(handle)
         if user.GetForegroundWindow()==hwnd.value:invoke(control,12,[I],0)
     def environment(hr,env):
         invoke(env,3,[P,P],hwnd,callback(created,True))

@@ -1,7 +1,7 @@
 1 ICON "BYOB.ico"
 1 VERSIONINFO
- FILEVERSION 1,3,0,0
- PRODUCTVERSION 1,3,0,0
+ FILEVERSION 1,3,1,0
+ PRODUCTVERSION 1,3,1,0
  FILETYPE 1
 BEGIN
  BLOCK "StringFileInfo"
@@ -10,8 +10,8 @@ BEGIN
   BEGIN
    VALUE "FileDescription", "BYOB: Bring Your Own Brain"
    VALUE "ProductName", "BYOB Digital"
-   VALUE "FileVersion", "1.3.0"
-   VALUE "ProductVersion", "1.3.0"
+   VALUE "FileVersion", "1.3.1"
+   VALUE "ProductVersion", "1.3.1"
   END
  END
  BLOCK "VarFileInfo"

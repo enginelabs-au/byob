@@ -18,13 +18,19 @@ All three support x64 and ARM64. Hardware and system libraries affect which opti
 
 The launcher checks the [application archive](../src/application) and downloads a private Python runtime from Python Build Standalone on first launch. It verifies the archive and interpreter before use. [Runtime downloads](../src/application/app/bootstrap.json) · [Interpreter checksums](../src/interpreters.json)
 
-The desktop window connects to a local service on a random loopback port. Requests use a per-session credential. The interface runs inside the app. External links can open your browser.
+The desktop window connects to a local service on a random loopback port. Requests use a per-session credential. The interface runs inside the app. The spinner shows an estimated wait when the runtime transfer is likely to take more than five seconds. Source links stay inside BYOB during setup.
 
 ## 3. Start chatting
 
 Choose **See files and sources** to inspect downloads before installing starter chat. BYOB uses llama.cpp to run Qwen3.5 4B locally. You can import a compatible model library instead of downloading the same weights again.
 
 Chat inference runs on your device. Setup, updates and optional downloads use the network. The [model catalogue](../src/application/app/models.json) lists publishers, file sizes, licences and checksums. The [network code](../src/application/app/network.py) handles verification and interrupted transfers. Review optional integrations separately before granting access to your files.
+
+## 4. Use Hermes (optional)
+
+Choose **Add Hermes** during setup, review the download, then choose **Finish setup and open Hermes** once both checks pass. You can also add it later from the library. Keep BYOB open while Hermes guides you through its own setup in your terminal. You can leave optional connections off.
+
+If you cancel, open Hermes again to resume setup. After setup, it opens directly in chat. BYOB gives Hermes a larger local context window on demand, so the first response can take longer.
 
 ## Remove BYOB
 

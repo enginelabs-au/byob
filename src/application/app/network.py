@@ -15,7 +15,7 @@ class TrustedRedirect(urllib.request.HTTPRedirectHandler):
 opener=urllib.request.build_opener(TrustedRedirect())
 def fetch(url,start=0,timeout=32,method='GET'):
     require(allowed(url),'Unknown publisher address.')
-    headers={'Accept-Encoding':'identity','User-Agent':'BYOB-Digital/1.3.0'}
+    headers={'Accept-Encoding':'identity','User-Agent':'BYOB-Digital/1.3.1'}
     if start:headers['Range']='bytes=%d-'%start
     return opener.open(urllib.request.Request(url,method=method,headers=headers),timeout=timeout)
 def read(url,as_json=True):

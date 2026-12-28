@@ -3,7 +3,10 @@ from core import *
 import shlex,plistlib
 PYREL='python/python.exe' if WIN else 'python/bin/python3'
 LABEL='org.byob.digital.daily'
-def launch_path():return ROOT/('byob.cmd' if WIN else 'byob.command' if MAC else 'byob.sh')
+def launch_path():
+    if MAC:return Path('/Applications/BYOB.app')
+    if WIN:return Path(os.environ['LOCALAPPDATA'])/'Programs/BYOB/BYOB.exe'
+    return Path('/usr/lib/byob-digital/byob-linux.sh')
 def current_py():
     conf=ROOT/'runtime.json'
     if conf.exists():
@@ -12,17 +15,24 @@ def current_py():
     return ROOT/PYREL
 def shortcut():
     path=launch_path()
+    require(path.exists(),'Install BYOB before adding a shortcut.')
     if WIN:
-        env=cleanenv()|{'BYOB_DIR':str(ROOT),'BYOB_LAUNCH':str(path)}
-        c="""$ErrorActionPreference='Stop';$file=Join-Path ([Environment]::GetFolderPath('Desktop')) 'BYOB Digital.lnk'; if(Test-Path -LiteralPath $file){exit 0};$s=(New-Object -ComObject WScript.Shell).CreateShortcut($file);$s.TargetPath=$env:BYOB_LAUNCH;$s.WorkingDirectory=$env:BYOB_DIR;$s.Save()"""
+        env=cleanenv()|{'BYOB_DIR':str(path.parent),'BYOB_LAUNCH':str(path)}
+        c="""$ErrorActionPreference='Stop';$file=Join-Path ([Environment]::GetFolderPath('Desktop')) 'BYOB Digital.lnk'; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($file);if((Test-Path -LiteralPath $file) -and ($s.TargetPath -ne $env:BYOB_LAUNCH) -and ($s.TargetPath -ne (Join-Path $env:LOCALAPPDATA "byob-digital\\byob.cmd"))){exit 1};$s.TargetPath=$env:BYOB_LAUNCH;$s.WorkingDirectory=$env:BYOB_DIR;$s.Save()"""
         command(['powershell.exe','-NoProfile','-NonInteractive','-Command',c],env=env)
     else:
         desk=Path.home()/'Desktop'
         require(desk.is_dir(),'Your desktop folder is unavailable.')
-        dest=desk/('BYOB Digital.command' if MAC else 'BYOB Digital.sh')
-        if dest.exists() and dest.read_text('utf8')=='#!/bin/sh\nexec '+shlex.quote(str(path))+'\n':return
-        with dest.open('x') as f:f.write('#!/bin/sh\nexec '+shlex.quote(str(path))+'\n')
-        dest.chmod(0o700)
+        if MAC:
+            dest=desk/'BYOB.app'
+            if dest.is_symlink() and dest.resolve()==path:return
+            dest.symlink_to(path,target_is_directory=True)
+        else:
+            dest=desk/'BYOB Digital.desktop'
+            entry=Path('/usr/share/applications/org.byob.digital.desktop').read_bytes()
+            if dest.is_file() and dest.read_bytes()==entry:return
+            with dest.open('xb') as f:f.write(entry)
+            dest.chmod(0o700)
 def schedule(on):
     program=[str(ROOT/PYREL),str('-I'),str('-B'),str(ROOT/'start.py'),'--daily']
     if MAC:

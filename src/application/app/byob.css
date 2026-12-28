@@ -12,3 +12,9 @@ progress{accent-color:#4a9868;width:100%;height:10px;border:0;border-radius:7px}
 @media(max-width:790px){.layout{display:block;max-width:540px;margin:auto}.intro{margin-bottom:26px}.intro img{width:36%;float:right}.card{clear:both;padding:19px}.compose{padding:13px}header{flex-wrap:wrap;gap:4px;padding:12px 0}header button{font-size:13px;padding:7px}main{padding:26px 0}.compose button{font-size:13px;padding:8px}.item{font-size:14px}.item summary{gap:8px}.item small{font-size:12px}#dialog{padding:0 17px 20px}.bar{gap:8px;padding:10px}.itembody{margin-left:0}.tabs{gap:5px}.tabs button{font-size:13px;padding:7px 9px}.job .row{gap:7px}}
 
 .legal{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+
+body.booting > :not(#startup), body:not(.booting) > #startup {display:none}
+#startup {position:fixed;inset:0;display:grid;place-items:center;background:#f8f8f0}
+#startup::before {content:"";width:30px;height:30px;border:3px solid #d9e3d8;border-top-color:#123c32;border-radius:50%;animation:turn .85s linear infinite}
+@keyframes turn {to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#startup::before{animation:none;border-color:#123c32}}

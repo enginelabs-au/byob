@@ -33,7 +33,7 @@ Name=BYOB — Bring Your Own Brain
 Comment=Local chat and model library
 Exec=/usr/lib/byob-digital/byob-linux.sh
 Icon=org.byob.digital
-Terminal=true
+Terminal=false
 Categories=Utility;
 ''')
         write(root.parent.parent/'share/icons/hicolor/scalable/apps/org.byob.digital.svg',base64.b64decode(data['icon'],validate=True).replace(b'<svg ',b'<svg xmlns="http://www.w3.org/2000/svg" ',1))

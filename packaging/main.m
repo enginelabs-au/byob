@@ -8,6 +8,11 @@
 @property(strong) NSPipe *pipe;
 @property(strong) NSMutableData *buffer;
 @property BOOL quitting;
+@property(strong) NSProgressIndicator *spinner;
+@property(strong) NSTextField *estimate;
+@property(strong) NSTimer *timer;
+@property(copy) NSString *partial;
+@property double started, sampled, advanced, baseline, previous, total;
 @end
 @implementation Controller
 -(void)applicationDidFinishLaunching:(NSNotification*)n {
@@ -22,9 +27,26 @@
     self.window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1040,730) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskMiniaturizable|NSWindowStyleMaskClosable|NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
     self.window.releasedWhenClosed=NO;self.window.delegate=self;
     self.window.title=@"BYOB · Bring Your Own Brain";self.window.minSize=NSMakeSize(480,440);
-    NSTextField *label=[NSTextField wrappingLabelWithString:@"Preparing your private workspace…\n\nFirst launch needs an internet connection."];
-    label.frame=NSMakeRect(40,310,400,100);label.font=[NSFont systemFontOfSize:18];
-    [self.window.contentView addSubview:label];[self.window center];[self.window makeKeyAndOrderFront:nil];
+    self.started=NSProcessInfo.processInfo.systemUptime;
+    self.window.backgroundColor=[NSColor colorWithSRGBRed:248/255.0 green:248/255.0 blue:240/255.0 alpha:1];
+    NSView *canvas=self.window.contentView;
+    self.spinner=[NSProgressIndicator new];
+    self.spinner.style=NSProgressIndicatorStyleSpinning;
+    self.spinner.controlSize=NSControlSizeLarge;
+    self.spinner.indeterminate=YES;
+    self.spinner.translatesAutoresizingMaskIntoConstraints=NO;
+    [self.spinner setAccessibilityLabel:@"Loading BYOB"];
+    self.estimate=[NSTextField labelWithString:@""];
+    self.estimate.textColor=[NSColor colorWithSRGBRed:0.07 green:0.23 blue:0.20 alpha:1];
+    self.estimate.translatesAutoresizingMaskIntoConstraints=NO;
+    [canvas addSubview:self.spinner];[canvas addSubview:self.estimate];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.spinner.centerXAnchor constraintEqualToAnchor:canvas.centerXAnchor],
+        [self.spinner.centerYAnchor constraintEqualToAnchor:canvas.centerYAnchor],
+        [self.estimate.centerXAnchor constraintEqualToAnchor:canvas.centerXAnchor],
+        [self.estimate.topAnchor constraintEqualToAnchor:self.spinner.bottomAnchor constant:14]]];
+    [self.spinner startAnimation:nil];
+    [self.window center];[self.window makeKeyAndOrderFront:nil];
     [NSApp activateIgnoringOtherApps:YES];
     NSURL *root=[[NSBundle mainBundle] resourceURL];
     self.child=[NSTask new];self.child.executableURL=[NSURL fileURLWithPath:@"/bin/sh"];
@@ -51,11 +73,48 @@
     NSError *err=nil;
     if(![self.child launchAndReturnError:&err]){[[NSAlert alertWithError:err] runModal];[NSApp terminate:nil];}
 }
+// Measure new bytes only. A partial file may be resumed or restarted.
+-(void)sample:(NSTimer*)timer {
+    double now=NSProcessInfo.processInfo.systemUptime;
+    NSDictionary *attrs=[NSFileManager.defaultManager attributesOfItemAtPath:self.partial error:nil];
+    double bytes=attrs.fileSize;
+    if(!bytes || bytes<self.previous || !self.sampled){
+        self.baseline=bytes; self.sampled=bytes?now:0;
+    }
+    if(bytes>self.previous)self.advanced=now;
+    self.previous=bytes;
+    double span=now-self.sampled;
+    NSString *text=@"";
+    if(bytes>self.baseline && bytes<self.total && span>=0.75 && now-self.advanced<2){
+        double left=(self.total-bytes)*span/(bytes-self.baseline)+1;
+        if(now-self.started+left>5)
+            text=left>=60 ? [NSString stringWithFormat:@"About %.0f min left",ceil(left/60)]
+                          : [NSString stringWithFormat:@"About %.0f s left",ceil(left)];
+    }
+    self.estimate.stringValue=text;
+}
+-(void)webView:(WKWebView*)view didFinishNavigation:(WKNavigation*)navigation {
+    [self.spinner stopAnimation:nil];[self.spinner removeFromSuperview];[self.estimate removeFromSuperview];
+    view.hidden=NO;[self.window makeFirstResponder:view];
+}
 -(void)receive:(NSData*)block {
     if(self.view)return;
     [self.buffer appendData:block];
     if(self.buffer.length>65536){[self.buffer setLength:0];return;}
     NSString *text=[[NSString alloc]initWithData:self.buffer encoding:NSUTF8StringEncoding];
+    if(!text)return;
+    if(!self.timer){
+        NSRegularExpression *progress=[NSRegularExpression regularExpressionWithPattern:@"(?m)^BYOB-TRANSFER ([0-9a-f]{64}) ([0-9]{1,10})\\n" options:0 error:nil];
+        NSTextCheckingResult *transfer=[progress firstMatchInString:text options:0 range:NSMakeRange(0,text.length)];
+        if(transfer){
+            NSString *sha=[text substringWithRange:[transfer rangeAtIndex:1]];
+            self.total=[[text substringWithRange:[transfer rangeAtIndex:2]] doubleValue];
+            NSString *home=NSProcessInfo.processInfo.environment[@"HOME"] ?: NSHomeDirectory();
+            self.partial=[home stringByAppendingFormat:@"/Library/Application Support/byob-digital/%@.partial",sha];
+            self.timer=[NSTimer scheduledTimerWithTimeInterval:0.25 target:self selector:@selector(sample:) userInfo:nil repeats:YES];
+            [self sample:self.timer];
+        }
+    }
     NSRegularExpression *re=[NSRegularExpression regularExpressionWithPattern:@"(?m)^BYOB-UI (http://127\\.0\\.0\\.1:[0-9]{1,5}/#[a-zA-Z0-9_-]{43})\\n" options:0 error:nil];
     NSTextCheckingResult *m=[re firstMatchInString:text options:0 range:NSMakeRange(0,text.length)];
     if(!m)return;
@@ -63,7 +122,9 @@
     WKWebViewConfiguration *config=[WKWebViewConfiguration new];config.websiteDataStore=WKWebsiteDataStore.nonPersistentDataStore;
     self.view=[[WKWebView alloc]initWithFrame:self.window.contentView.bounds configuration:config];
     self.view.navigationDelegate=self;self.view.UIDelegate=self;
-    self.window.contentView=self.view;[self.window makeFirstResponder:self.view];
+    [self.timer invalidate];self.estimate.stringValue=@"";
+    self.view.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;
+    self.view.hidden=YES;[self.window.contentView addSubview:self.view];
     [self.view loadRequest:[NSURLRequest requestWithURL:self.origin]];
 }
 -(void)webView:(WKWebView*)v decidePolicyForNavigationAction:(WKNavigationAction*)a decisionHandler:(void (^)(WKNavigationActionPolicy))decide {

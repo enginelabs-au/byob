@@ -17,7 +17,8 @@ EXE='.exe' if WIN else ''
 CPU=max(1,os.cpu_count() or 2)
 GB=10**9
 ROOT=APP.parents[2]
-VERSION="1.3.0"
+VERSION="1.3.1"
+HERMES_CONTEXT=65536
 ORIGINAL=json.loads((APP/'models.json').read_text(encoding='utf8'))
 MODELS=ORIGINAL.copy()
 BOOT=json.loads((APP/'bootstrap.json').read_text(encoding='utf8'))
@@ -27,6 +28,7 @@ SEARCH=['embed','rerank','expand']
 TITLE='BYOB: Bring Your Own Brain'
 TOKEN=secrets.token_urlsafe(32)
 BRIDGE=secrets.token_urlsafe(36)
+SESSION_ID=secrets.token_hex(12)
 NO_PROXY=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 def save(p,x):
     p.parent.mkdir(parents=True,exist_ok=True)
@@ -128,10 +130,11 @@ class Conversation:
     def stopall(self):
         with self.models_lock:
             for k in list(self.live):self.detach(k)
-    def load(self,k,guide=False):
+    def load(self,k,guide=False,*,hermes=False):
         with self.models_lock:
             require(k in self.paths,'This model was not selected.')
-            if k in self.live and self.live[k]['p'].poll() is None:return self.live[k]
+            if k in self.live and self.live[k]['p'].poll() is None:
+                if not hermes or self.live[k]['ctx']>=HERMES_CONTEXT:return self.live[k]
             self.detach(k)
             if k!='judge':
                 for name in list(self.live):
@@ -149,6 +152,8 @@ class Conversation:
                 files=self.paths[k]
                 n=2 if self.ram>=31 and (usage(k)<12*GB or self.ram>=47) and k not in ('judge','asr') and not guide else 1
                 ctx=4096 if k=='judge' or guide else (8192 if self.ram>=31 or k=='asr' else 4096)
+                # Hermes requires at least 64,000 tokens per slot. Allocate only on demand.
+                if hermes:n,ctx=1,HERMES_CONTEXT
                 args=[exe,'--host','127.0.0.1','--port',str(port),'--api-key-file',keyfile,'--no-webui','--no-warmup','-m',files[0],'--alias',k,'-c',str(ctx*n),'-np',str(n),'-t',str( max(1,min(4 if k=='judge' else 24,CPU-1)) ),'-ngl','auto' if accel!='safe' and (accel or (MAC and ARCH=='arm64' and k!='judge' and not guide and self.config.get('version') not in ('cpu','compat'))) else '0']
                 if len(files)>1:args+=['--mmproj',files[1]]
                 if k not in ('judge','asr'):args+=['--jinja']
@@ -188,7 +193,7 @@ class Conversation:
         return {'QMD_CONFIG_DIR':str(self.root/'qmd'),'XDG_CACHE_HOME':str(self.root/'cache'),'QMD_GENERATE_MODEL':str(self.paths['expand'][0]),'QMD_EMBED_MODEL':str(self.paths['embed'][0]),'QMD_RERANK_MODEL':str(self.paths['rerank'][0]),'NODE_LLAMA_CPP_SKIP_DOWNLOAD':'true','HF_HUB_OFFLINE':'1','NO_COLOR':'1','PATH':str(Path(self.info['qmd'][0]).parent)+os.pathsep+os.environ.get('PATH','')}
     def configure(self):
         save(self.root/'tools.json',self.info|{'weights':{k:list(map(str,v)) for k,v in self.paths.items()}})
-        helm={'model':{'provider':'custom','default':'byob','base_url':f'http://127.0.0.1:{self.http.server_port}/v1','api_key':'$'+'{OPENAI_API_KEY}','context_length':4096},
+        helm={'model':{'provider':'custom','default':'byob','base_url':f'http://127.0.0.1:{self.http.server_port}/v1','api_key':'$'+'{OPENAI_API_KEY}','context_length':HERMES_CONTEXT},
             'updates':{'check':False},'approvals':{'mode':'manual'},'stt':{'enabled':False},'fallback_providers':[]}
         if 'qmd' in self.info:
             q={'models':{'generate':str(self.paths['expand'][0]),'embed':str(self.paths['embed'][0]),'rerank':str(self.paths['rerank'][0])},'collections':{}}
@@ -196,14 +201,24 @@ class Conversation:
             save(self.root/'qmd/index.yml',q)
             if self.config.get('notePath'):helm['mcp_servers']={'qmd':{'command':self.info['qmd'][0],'args':[self.info['qmd'][1],'mcp'],'env':self.qenv(),'connect_timeout':45,'timeout':120}}
         if 'hermes' in self.info:
-            save(self.root/'hermes/config.yaml',helm);save(self.root/'bridge.json',{'endpoint':helm['model']['base_url'],'token':BRIDGE})
+            # Hermes owns its settings once setup starts. Refresh only the local bridge.
+            url=helm['model']['base_url']
+            helm['model']['base_url']='${OPENAI_BASE_URL}'
+            config=self.root/'hermes/config.yaml'
+            if not config.exists():save(config,helm)
+            save(self.root/'bridge.json',{'endpoint':url,'context':HERMES_CONTEXT,'session':SESSION_ID,'token':BRIDGE,'qmd':helm.get('mcp_servers',{}).get('qmd')})
             if not WIN:
                 p=self.root/('byob-hermes.command' if MAC else 'byob-hermes.sh')
                 p.write_text('#!/bin/sh\ncd "$(dirname "$0")" || exit 1\nexec ./python/bin/python3 -I -B "./releases/$(cat current)/app/byob-tools.py" . hermes\n');p.chmod(0o700)
     def launch_hermes(self):
-        require(self.features.get('hermes') and self.done,'Hermes is unavailable.')
+        require(self.done and self.config.get('onboard') and self.phase=='chat','Finish BYOB setup first.')
+        require(self.features.get('hermes'),'Install Hermes from the library first.')
+        from platforms import lockfile
+        guard=lockfile(self.root/'hermes.lock')
+        require(guard is not None,'Hermes is already open.')
+        guard.close()
         if WIN:subprocess.Popen([sys.executable,'-I','-B',APP/'byob-tools.py',self.root,'hermes'],cwd=self.root,creationflags=subprocess.CREATE_NEW_CONSOLE,env=cleanenv())
-        elif MAC:subprocess.Popen(['/usr/bin/open',self.root/'byob-hermes.command'])
+        elif MAC:command(['/usr/bin/open','-a','Terminal',self.root/'byob-hermes.command'])
         else:
             for name in ('x-terminal-emulator','gnome-terminal','konsole','xfce4-terminal','xterm'):
                 path='/usr/bin/'+name
@@ -381,11 +396,12 @@ class Conversation:
                     if c.get('type')=='image_url':require(c.get('image_url',{}).get('url','').startswith('data:image/'),'Only inline images are supported.')
         q=next((str(m.get('content',''))[:1600] for m in reversed(messages) if m['role']=='user'),'')
         k=self.route(q,images,tools=bool(x.get('tools')))[0]
-        try:r=self.load(k)
+        try:r=self.load(k,hermes=True)
         except Exception:
             if images:raise
-            r=self.load('lite');k='lite'
+            r=self.load('lite',hermes=True);k='lite'
         body={a:b for a,b in x.items() if a in ('messages','tools','tool_choice','stream','temperature','max_tokens','top_p','stop','stream_options','response_format','parallel_tool_calls')}
+        body['chat_template_kwargs']={'enable_thinking':False}
         body['model']=k;body['max_tokens']=min(int(body.get('max_tokens') or 1200),r['ctx']//2)
         req=urllib.request.Request('http://127.0.0.1:'+str(r['port'])+'/v1/chat/completions',data=json.dumps(body).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+r['key']})
         try:resp=NO_PROXY.open(req,timeout=600)
@@ -425,6 +441,6 @@ class Handler(BaseHTTPRequestHandler):
             f=APP/('byob.html' if self.path=='/' else self.path[1:])
             b=f.read_bytes();self.head(200,{'.css':'text/css','.js':'text/javascript','.html':'text/html','.webp':'image/webp'}[f.suffix]+'; charset=utf-8',len(b));self.wfile.write(b);return
         if not self.allowed(self.path.startswith('/v1/')):return self.send({},403)
-        if self.path=='/v1/models':return self.send({'object':'list','data':[{'id':'byob','object':'model','owned_by':'local'}]})
+        if self.path=='/v1/models':return self.send({'object':'list','data':[{'id':'byob','object':'model','owned_by':'local','context_length':HERMES_CONTEXT}]})
         if self.path=='/state':return self.send(self.server.brain.report())
         self.send({},404)

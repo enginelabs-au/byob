@@ -24,15 +24,16 @@ def wait_until(predicate, seconds, message):
 
 
 def install():
-    version = Path("VERSION").read_text().strip()
     stem, suffix = {
         "win32": ("windows", "exe"),
         "darwin": ("mac", "pkg"),
         "linux": ("linux", "deb"),
     }[sys.platform]
-    name = f"byob-{stem}-{version}.{suffix}"
-    url = f"https://github.com/enginelabs-au/byob/releases/download/v{version}/{name}"
     hashes = Path("verification/SHA256SUMS.txt").read_text().splitlines()
+    name = next(line.split()[1] for line in hashes
+                if line.split()[1].startswith(f"byob-{stem}-") and line.endswith("." + suffix))
+    version = name.removeprefix(f"byob-{stem}-").removesuffix("." + suffix)
+    url = f"https://github.com/enginelabs-au/byob/releases/download/v{version}/{name}"
     digest = next(line.split()[0] for line in hashes if line.split()[1] == name)
     dest = Path(os.environ["RUNNER_TEMP"]) / name
     checked("curl", "--proto", "=https", "--proto-redir", "=https", "-fsSL", "--retry", "2", "-o", dest, url)

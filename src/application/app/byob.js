@@ -13,7 +13,11 @@ async function api(url,data){
 
 const down='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>';
 const checked=x=>x?' checked':'',dis=x=>x?' disabled':'',tick=(id,label,b=false)=>`<label class="tick"><input type="checkbox" id="${id}"${checked(b)}>${label}</label>`;
-const src=(url,label=url)=>/^https?:\/\//.test(url)?`<a class="source" target="_blank" rel="noreferrer" href="${esc(url)}" title="${esc(url)}">${esc(label)}</a>`:'';
+function src(url,label=url){
+ if(!/^https?:\/\//.test(url))return '';
+ if(phase!=='chat')return `<span class="source" title="${esc(url)}">${esc(label)}</span>`;
+ return `<a class="source" target="_blank" rel="noreferrer" href="${esc(url)}" title="${esc(url)}">${esc(label)}</a>`;
+}
 const size=n=>n>999999999?(n/1e9).toFixed(2)+' GB':n>1e6?Math.ceil(n/1e6)+' MB':n?Math.ceil(n/1024)+' KB':'Varies';
 const eta=(n,v=state.speed||6250000)=>{let t=Math.ceil(n/v);return !n?'':t<60?t+' sec':t<3600?Math.ceil(t/60)+' min':Math.floor(t/3600)+' hr '+Math.ceil(t%3600/60)+' min'};
 const total=k=>state.catalog[k].sourceBytes+state.catalog[k].deps.reduce((n,x)=>n+(state.catalog[x].status?0:state.catalog[x].sourceBytes),0);
@@ -33,7 +37,7 @@ $('dialog').onclose=()=>{if(!$('dialog').open){panel='';$('inside').replaceChild
 on('close',close);
 on('quit',()=>{
  modal('Close BYOB?',`<p>This clears the current conversation. Downloads can resume when you reopen BYOB.</p><p class="small">Reopen it using your shortcut or ${esc(state.reopen)}</p><button class="primary full" id="leave">Quit BYOB</button>`);
- on('leave',async()=>{closed=true;if(recording)recording.stop();try{await api('quit',{})}catch(e){}close();$('main').innerHTML='<h1>See you soon.</h1><p>You can close this tab now.</p>';thread=[];sessionStorage.removeItem('byob');['nav','jobs','updatesSpot','notice','outcome','diagnostics'].forEach(id=>$(id).hidden=true)});
+ on('leave',async()=>{closed=true;if(recording)recording.stop();try{await api('quit',{})}catch(e){}close();$('main').innerHTML='<h1>See you soon.</h1>';thread=[];sessionStorage.removeItem('byob');['nav','jobs','updatesSpot','notice','outcome','diagnostics'].forEach(id=>$(id).hidden=true)});
 });
 on('share',async()=>{
  if(!state.url){report('Install from the public download page to share its address.');return}
@@ -73,22 +77,35 @@ function identity(prefix){
 function details(p){return {name:$(p+'Name').value,style:$(p+'Style').value,focus:$(p+'Focus').value}}
 function onboarding(){
  $('main').innerHTML=`<section class="layout"><div class="intro"><div class="eyebrow" id="step"></div><h1 id="heading"></h1><p id="tip"></p>
- <div id="firstbar" class="status"></div><div class="row wrap help"><button id="extras">Explore library</button><button id="voiceOffer">Add voice input</button></div>
+ <div id="firstbar" class="status"></div><div class="row wrap help"><button id="extras">Explore library</button><button id="voiceOffer">Add voice input</button><button id="hermesOffer">Add Hermes</button></div>
  <div id="guide" hidden class="help"><h3>Ask your setup guide</h3>
  <p class="small">Your starter model can explain settings. You choose every change.</p>
  <div id="reply" class="status" role="status" hidden></div><div class="row help"><input id="why" type="text" aria-label="Setup question" placeholder="What does this mean?" maxlength="1500"><button id="guideMic" hidden>Speak</button><button id="ask">Ask</button></div></div></div>
  <div class="card"><h2>Make it yours</h2><p class="small">All answers are optional. Edit them anytime in Settings.</p>${identity('intro')}
  ${tick('adapt','Learn from my ratings and local response times',state.settings.adapt)}
- <button id="finish" class="primary full"></button><p class="hint help" id="saveHint"></p></div></section>`;
- on('extras',()=>library());on('voiceOffer',()=>inspect('voice'));
+ <button id="finish" class="primary full"></button>
+ <div id="continueHermes" hidden><button id="finishHermes" class="full">Finish setup and open Hermes</button>
+ <p class="hint">Hermes continues in Terminal. Leave BYOB open for local chat and review each permission request.</p></div><p class="hint help" id="saveHint"></p></div></section>`;
+ on('extras',()=>library());on('voiceOffer',()=>inspect('voice'));on('hermesOffer',()=>inspect('hermes'));
  on('ask',async()=>{const q=$('why').value.trim();if(!q)return;$('ask').disabled=true;$('reply').hidden=false;$('reply').textContent='Thinking locally…';try{const r=await api('guide',{text:q});if($('reply')){$('reply').textContent=r.text;$('why').value=''}}catch(e){if($('reply'))$('reply').textContent=e.message}finally{if($('ask'))$('ask').disabled=false}});
  $('why').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('ask').click()};
- on('finish',async()=>{
-  const f=state.ready;if(recording)return report('Stop recording to continue.');
-  $('finish').disabled=true;
-  try{await api('preferences',{...details('intro'),adapt:$('adapt').checked,finish:f});justFinished=f;await sync();if(!f&&$('saveHint'))$('saveHint').textContent='Saved on this computer. Your assistant will be ready after the first local check.'}
-  finally{if($('finish'))$('finish').disabled=false}
- });
+ async function finish(openHermes){
+  if(recording)return report('Stop recording to continue.');
+  const complete=state.ready;
+  if(openHermes&&(!complete||!state.features.hermes))return;
+  $('finish').disabled=$('finishHermes').disabled=true;
+  try{
+   await api('preferences',{...details('intro'),adapt:$('adapt').checked,finish:complete});
+   justFinished=complete;
+   if(openHermes)await api('hermes',{});
+   if(!complete&&$('saveHint'))$('saveHint').textContent='Saved on this computer. Your assistant will be ready after the first local check.';
+  }finally{
+   await sync();
+   if($('finish'))$('finish').disabled=$('finishHermes').disabled=false;
+  }
+ }
+ on('finish',()=>finish(false));
+ on('finishHermes',()=>finish(true));
 }
 function step(){
  $('step').textContent=state.ready?'Local chat verified':'Preparing your assistant';
@@ -96,6 +113,8 @@ function step(){
  $('tip').textContent=state.ready?'Type a question or try dictation. BYOB chooses a model for each task. You can also pick one yourself.':'Personalise your assistant while the starter files download. The library is open whenever you want to add more.';
  if(state.ready&&$('guide').hidden)$('saveHint').textContent='You can adjust these settings any time.';
  $('guide').hidden=!state.ready;$('finish').textContent=state.ready?'Finish setup and start chatting':'Save my preferences';
+ $('hermesOffer').hidden=!!state.features.hermes||state.jobs.some(j=>j.id==='hermes');
+ $('continueHermes').hidden=!(state.ready&&state.features.hermes);
  $('voiceOffer').hidden=!!(state.features.voice||state.features.asr);
  const job=state.jobs.find(j=>['engine','lite'].includes(j.id)&&j.state==='active');
  if(state.ready){$('firstbar').textContent='Your assistant answered its first test on this computer.'}
@@ -152,7 +171,7 @@ function drawCondition(){
 }
 function deviceReport(){
  reportStamp='';
- modal('Device report',`<div id="checklist"></div><div class="row wrap line"><button id="verifyAll" class="primary">Verify installation</button><button id="manageFiles">Library</button><button id="where">Show app folder</button></div>
+ modal('Device report',`<div id="checklist"></div><div class="row wrap line"><button id="verifyAll" class="primary">Verify installation</button><button id="manageFiles">Library</button>${phase==='chat'?'<button id="where">Show app folder</button>':''}</div>
  <p class="hint">Verification reads files on this device and runs local checks. Large models can take several minutes. You can pause between checks. A verified file may still need a companion tool.</p>`,'report');
  on('manageFiles',()=>library('installed'));on('where',()=>api('open-folder',{}));
  on('verifyAll',async()=>{await api('verify-all',{});close();await sync();report('Checking installed files and local tools.')});
@@ -216,7 +235,7 @@ function renderList(mode){
    ${s.deps.length?`<p class="small">Uses ${esc(s.deps.map(id=>c[id].name).join(', '))}.</p>`:''}
    ${files(s)}
    <div class="row wrap">${job?button(k,['paused','error'].includes(job.state)?'resume':'pause',['paused','error'].includes(job.state)?'Resume':'Pause'):
-   (s.status||s.damaged)?(button(k,'check','Verify')+(k!=='python'?button(k,'repair','Repair'):'')+(s.previous?button(k,'rollback','Restore previous'):'')+(group!=='Required'?button(k,'remove','Remove'):'')+(k==='qmd'&&s.status?'<button class="tiny" data-settings>Choose notes</button>':'')+(k==='hermes'&&s.status?'<button class="tiny" data-hermes>Open Hermes</button>':'')):`<button data-add="${k}">Review download</button>`}</div></div></details>`
+   (s.status||s.damaged)?(button(k,'check','Verify')+(k!=='python'?button(k,'repair','Repair'):'')+(s.previous?button(k,'rollback','Restore previous'):'')+(group!=='Required'?button(k,'remove','Remove'):'')+(k==='qmd'&&s.status&&phase==='chat'?'<button class="tiny" data-settings>Choose notes</button>':'')+(k==='hermes'&&s.status&&phase==='chat'?'<button class="tiny" data-hermes>Open Hermes</button>':'')):`<button data-add="${k}">Review download</button>`}</div></div></details>`
   }
  }
  $('catalog').innerHTML=markup+(ids.length?'':'<p>No matching items.</p>');
@@ -235,8 +254,9 @@ function inspect(k){
  on('return',()=>library(prior));on('confirmAdd',async()=>{await manage(k,s.damaged?'repair':'install');close();report('Added to downloads. You can keep using BYOB.')});
 }
 function hermes(){
- modal('Open Hermes Agent?',`<p>This opens a project assistant in a separate terminal with BYOB as its local model provider. Keep this window open.</p><p>BYOB requests planning and clarification tools only. Keep your work in a dedicated folder and review every permission request.</p><button id="openAgent" class="primary full">Open Hermes</button>`);
- on('openAgent',async()=>{await api('hermes',{});close()});
+ if(phase!=='chat'||!state.ready||!state.features.hermes)return;
+ modal('Open Hermes Agent?',`<p>Hermes will guide you through its setup in Terminal. Leave BYOB open to run your local model.</p><p>BYOB requests planning and clarification tools only. Keep your work in a dedicated folder and review every permission request.</p><button id="openAgent" class="primary full">Open Hermes</button>`);
+ on('openAgent',async e=>{e.target.disabled=true;try{await api('hermes',{});close()}finally{e.target.disabled=false}});
 }
 $('inside').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;const v=b.dataset;
@@ -274,6 +294,7 @@ function refreshUpdates(){
  }).join('')||`<div class="status">${state.checking?'Looking for compatible releases…':!state.settings.begun?'Start setup before checking for updates.':!state.checked?'No check yet.':state.incomplete.length?'No updates confirmed.':'Everything checked is up to date.'}</div>`;
 }
 function settings(){
+ if(phase!=='chat')return;
  const c=state.settings;
  modal('Settings',`<p class="hint">BYOB Digital · ${esc(state.version)}</p>${device()}
  <details class="line"><summary>Personalisation</summary>${identity('set')}
@@ -377,7 +398,7 @@ async function send(){
 }
 function draw(){
  const next=state.phase==='welcome'?'welcome':state.phase==='chat'?'chat':'setup';
- $('nav').hidden=false;$('settings').hidden=next!=='chat';$('share').hidden=!state.url;
+ $('nav').hidden=false;$('settings').hidden=next!=='chat';$('share').hidden=next!=='chat'||!state.url;
  $('info').textContent=state.version+' · '+state.system+' · '+(state.ram||'—')+' GB RAM';
  $('count').textContent=state.jobs.length;$('count').hidden=!state.jobs.length;
  if(next!==phase){phase=next;lastMic='';if(phase==='welcome')welcome();else if(phase==='setup')onboarding();else chat()}
@@ -393,8 +414,8 @@ function draw(){
 }
 async function sync(){
  if(closed)return;const call=++serial;
- try{const r=await api('state');if(call<received||closed)return;state=r;received=call;draw();if(!window.byobReady){window.byobReady=true;api('desktop-ready',{}).catch(()=>{});}}
- catch(e){if(!closed){if(!state)$('main').textContent='Open BYOB from your shortcut to connect.';report(e)}}
+ try{const r=await api('state');if(call<received||closed)return;state=r;received=call;draw();document.body.classList.remove('booting');if(!window.byobReady){window.byobReady=true;api('desktop-ready',{}).catch(()=>{});}}
+ catch(e){if(!closed){document.body.classList.remove('booting');if(!state)$('main').textContent='Connecting to BYOB…';report(e)}}
 }
 async function heartbeat(){if(closed)return;await sync();if(!closed)setTimeout(heartbeat,state?.jobs.length||state?.checking||waiting?850:3200)}
 document.addEventListener('click',async e=>{
