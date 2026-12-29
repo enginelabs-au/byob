@@ -4,7 +4,7 @@
 
 ## 1. Install the desktop app
 
-Quit any running copy before upgrading. Mac and Linux use 1.3.1. For Windows, follow the [1.3.0 instructions](https://github.com/enginelabs-au/byob/blob/v1.3.0/docs/setup.md). Pick the installer for your computer from the [release page](https://camdouglas.com/byob).
+Quit any running copy before upgrading. Pick the installer for your computer from the [release page](https://camdouglas.com/byob).
 
 | Platform | What changes | Local data folder |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Choose **See files and sources** to inspect downloads before installing starter 
 
 Chat inference runs on your device. Setup, updates and optional downloads use the network. The [model catalogue](../src/application/app/models.json) lists publishers, file sizes, licences and checksums. The [network code](../src/application/app/network.py) handles verification and interrupted transfers. Review optional integrations separately before granting access to your files.
 
-## 4. Use Hermes on Mac and Linux (optional)
+## 4. Use Hermes (optional)
 
 Choose **Add Hermes** during setup, review the download, then choose **Finish setup and open Hermes** once both checks pass. You can also add it later from the library. Keep BYOB open while Hermes guides you through its own setup in your terminal. You can leave optional connections off.
 

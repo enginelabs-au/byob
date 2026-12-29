@@ -1,6 +1,6 @@
 # Verify a download
 
-[Mac and Linux 1.3.1](https://github.com/enginelabs-au/byob/releases/tag/v1.3.1) · [Windows 1.3.0](https://github.com/enginelabs-au/byob/releases/tag/v1.3.0) · [SHA-256 checksums](SHA256SUMS.txt) · [Extracted files](../docs/contents.md)
+[BYOB 1.3.1](https://github.com/enginelabs-au/byob/releases/tag/v1.3.1) · [SHA-256 checksums](SHA256SUMS.txt) · [Extracted files](../docs/contents.md)
 
 Check the exact filename and compare the entire checksum. A match confirms you downloaded the listed bytes. Check the publisher’s signature separately. If a check fails or a security product blocks the file, stop and [report the details privately](../SECURITY.md).
 
@@ -17,11 +17,11 @@ Expect Campbell Douglas as the Developer ID Installer and acceptance by Gatekeep
 ### Windows
 
 ```powershell
-Get-FileHash .\byob-windows-1.3.0.exe -Algorithm SHA256
-Get-AuthenticodeSignature .\byob-windows-1.3.0.exe | Format-List Status,SignerCertificate,TimeStamperCertificate
+Get-FileHash .\byob-windows-1.3.1.exe -Algorithm SHA256
+Get-AuthenticodeSignature .\byob-windows-1.3.1.exe | Format-List Status,SignerCertificate,TimeStamperCertificate
 ```
 
-Look for a valid signature. You can also inspect the digital signatures in the file’s properties before running it.
+Check that the status is `Valid`, the signer is Campbell John Douglas and the timestamp certificate is present. You can also inspect the digital signatures in the file’s properties before running it.
 
 ### Linux
 

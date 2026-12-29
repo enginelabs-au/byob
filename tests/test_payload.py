@@ -26,9 +26,6 @@ class Application(TestCase):
                 packages[name] = (release, line)
         self.assertEqual(set(packages), {'macOS', 'Windows', 'Debian and Ubuntu', 'Fedora'})
         for name, (release, line) in packages.items():
-            if name == 'Windows' and release == '1.3.0':
-                # Windows still ships the previous signed release.
-                self.assertIn('3f81476f228dad0ded6a84cafd4b1a280d28ffdebc31dfcb86b39b536b404d1f', line)
-            else:
+            with self.subTest(platform=name):
                 self.assertEqual(release, version)
                 self.assertIn(digest, line)
